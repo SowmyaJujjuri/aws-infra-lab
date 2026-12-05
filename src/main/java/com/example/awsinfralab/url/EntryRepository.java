@@ -31,6 +31,15 @@ public class EntryRepository {
             .optional();
     }
 
+    public int delete(String shortUrl) {
+        return jdbc.sql("""
+            DELETE FROM entries
+            WHERE short_url = :shortUrl
+            """)
+            .param("shortUrl", shortUrl)
+            .update();
+    }
+
     public Entry create(String longUrl) {
         Long id = jdbc.sql("""
             SELECT nextval('entry_id_seq')

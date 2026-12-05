@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,6 +32,12 @@ public class UrlController {
         return entryRepository.findAll();
     }
 
+    @PostMapping("/entry")
+    public ResponseEntity<Entry> create(@RequestBody CreateEntryRequest request){
+        Entry entry = entryRepository.create(request.long_url());
+        return ResponseEntity.status(HttpStatus.CREATED).body(entry);
+    }
+
     @GetMapping("/entry")
     public ResponseEntity<String> getEntry(@RequestParam String shortUrl) {
         return entryRepository.findByShortUrl(shortUrl)
@@ -38,10 +45,12 @@ public class UrlController {
         .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping("/entry")
-    public ResponseEntity<Entry> create(@RequestBody CreateEntryRequest request){
-        Entry entry = entryRepository.create(request.long_url());
-        return ResponseEntity.status(HttpStatus.CREATED).body(entry);
+    @DeleteMapping("/entry")
+    public ResponseEntity<Void> deleteEntry(@RequestParam String shortUrl) {
+        int deleted = entryRepository.delete(shortUrl);
+
+        HttpStatus status = deleted > 0 ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND;
+        return ResponseEntity.status(status).build();
     }
 
 }
