@@ -149,12 +149,9 @@ button:disabled { cursor: wait; opacity: .6; }
 
 .entry-text { min-width: 0; overflow-wrap: anywhere; }
 .short { display: block; font-weight: 700; }
-.actions { display: flex; gap: .35rem; flex-shrink: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .35rem; flex-shrink: 0; max-width: 100%; }
 
 @media (max-width: 42rem) {
     .forms { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 25rem) {
     .entry { align-items: flex-start; flex-direction: column; gap: .5rem; }
 }

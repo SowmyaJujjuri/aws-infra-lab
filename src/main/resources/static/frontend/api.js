@@ -2,7 +2,7 @@
 const appRoot = new URL("../", import.meta.url);
 const entryUrl = new URL("entry", appRoot);
 
-function urlForShortUrl(shortUrl) {
+export function urlForShortUrl(shortUrl) {
     const url = new URL(entryUrl);
     url.searchParams.set("shortUrl", shortUrl);
     return url;
@@ -24,11 +24,16 @@ export async function createEntry(longUrl) {
     return response.json();
 }
 
-export async function findDestination(shortUrl) {
-    const response = await fetch(urlForShortUrl(shortUrl), { headers: { Accept: "text/plain" } });
+export async function getClickCount(shortUrl) {
+    const url = new URL("entry/clicks", appRoot);
+    url.searchParams.set("shortUrl", shortUrl);
+    const response = await fetch(url, {
+        headers: { Accept: "application/json" },
+        cache: "no-store"
+    });
     if (response.status === 404) throw new Error("That short URL was not found.");
-    if (!response.ok) throw new Error("Could not find the destination.");
-    return response.text();
+    if (!response.ok) throw new Error("Could not load the click count.");
+    return (await response.text()).trim();
 }
 
 export async function deleteEntry(shortUrl) {

@@ -1,4 +1,4 @@
-import { createEntry, deleteEntry, findDestination, listEntries } from "./api.js";
+import { createEntry, deleteEntry, getClickCount, listEntries, urlForShortUrl } from "./api.js";
 
 const entries = document.querySelector("#entries");
 const entryCount = document.querySelector("#entry-count");
@@ -40,10 +40,27 @@ function renderEntry(entry) {
     const destination = document.createElement("p");
     destination.className = "destination";
     destination.textContent = entry.long_url;
-    text.append(shortUrl, destination);
+    const clickStatus = document.createElement("p");
+    clickStatus.className = "status";
+    clickStatus.setAttribute("role", "status");
+    text.append(shortUrl, destination, clickStatus);
 
     const actions = document.createElement("div");
     actions.className = "actions";
+    const checkClicks = button("Check clicks", "secondary", async () => {
+        checkClicks.disabled = true;
+        showMessage(clickStatus, "Loading click count…");
+        try {
+            const count = await getClickCount(entry.short_url);
+            showMessage(clickStatus, count === "1" ? "1 click" : `${count} clicks`);
+        } catch (error) {
+            showMessage(clickStatus, error.message, true);
+        } finally {
+            checkClicks.disabled = false;
+        }
+    });
+    checkClicks.setAttribute("aria-label", `Check clicks for ${entry.short_url}`);
+
     const copy = button("Copy", "secondary", async () => {
         try {
             await navigator.clipboard.writeText(entry.short_url);
@@ -68,7 +85,7 @@ function renderEntry(entry) {
         }
     });
     remove.setAttribute("aria-label", `Delete ${entry.short_url}`);
-    actions.append(copy, remove);
+    actions.append(checkClicks, copy, remove);
     row.append(text, actions);
     return row;
 }
@@ -127,17 +144,9 @@ handleForm("#create-form", "#long-url", "#create-status", async (url, input, sta
     await loadEntries();
 });
 
-handleForm("#lookup-form", "#short-url", "#lookup-status", async (url, input, status) => {
-    const destination = await findDestination(url);
-    showMessage(status, "Destination: ");
-    if (isWebUrl(destination)) {
-        const link = document.createElement("a");
-        link.href = destination;
-        link.textContent = destination;
-        status.append(link);
-    } else {
-        status.append(destination);
-    }
+handleForm("#lookup-form", "#short-url", "#lookup-status", (shortUrl, input, status) => {
+    window.open(urlForShortUrl(shortUrl).href, "_blank", "noopener,noreferrer");
+    showMessage(status, "");
 });
 
 refresh.addEventListener("click", loadEntries);

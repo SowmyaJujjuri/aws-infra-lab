@@ -2,8 +2,7 @@ package com.example.awsinfralab;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.net.URI;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,13 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController 
 public class UrlController {
 
-    // private final Map<String, Entry> entries = new ConcurrentHashMap<>();
-    // private final AtomicLong counter = new AtomicLong();
-    // private static final String template = "https://sj-test%s.com";
     private final EntryRepository entryRepository;
+    private final ClickRepository clickRepository;
 
-    public UrlController(EntryRepository entryRepository) {
+    public UrlController(EntryRepository entryRepository, ClickRepository clickRepository) {
         this.entryRepository = entryRepository;
+        this.clickRepository = clickRepository;
     }
 
     @GetMapping
@@ -39,18 +37,34 @@ public class UrlController {
     }
 
     @GetMapping("/entry")
-    public ResponseEntity<String> getEntry(@RequestParam String shortUrl) {
+    public ResponseEntity<Void> getEntry(@RequestParam String shortUrl) {
         return entryRepository.findByShortUrl(shortUrl)
-        .map(entry -> ResponseEntity.ok(entry.getLongUrl()))
-        .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(entry -> {
+                    URI destination = URI.create(entry.getLongUrl());
+                    clickRepository.recordClick(entry.getId());
+
+                    return ResponseEntity.status(HttpStatus.FOUND)
+                        .location(destination)
+                        .<Void>build();
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/entry")
     public ResponseEntity<Void> deleteEntry(@RequestParam String shortUrl) {
-        int deleted = entryRepository.delete(shortUrl);
+        long deleted = entryRepository.delete(shortUrl);
 
         HttpStatus status = deleted > 0 ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND;
         return ResponseEntity.status(status).build();
     }
 
+    @GetMapping("/entry/clicks")
+    public ResponseEntity<Long> getClickCount(@RequestParam String shortUrl) {
+        return entryRepository.findByShortUrl(shortUrl)
+            .map(entry -> {
+                long count = clickRepository.countByEntryId(entry.getId());
+                return ResponseEntity.ok(count);
+            })
+            .orElseGet(() -> ResponseEntity.notFound().build());
+    }
 }
