@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: aws-infra-lab:week1
+          image: aws-infra-lab:week1-clicks
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -33,6 +33,8 @@ spec:
               value: "true"
             - name: MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE
               value: "readinessState,db"
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+              value: "2"
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
