@@ -12,7 +12,7 @@ resource "aws_internet_gateway" "gw" {
   vpc_id = aws_vpc.lab.id
 
   tags = {
-    Name = "lab"
+    Name = "lab-internet-gateway"
   }
 }
 
@@ -67,16 +67,53 @@ resource "aws_route_table" "r-table" {
   }
 
   tags = {
-    Name = "lab"
+    Name = "lab-public-route-table"
   }
 }
 
-resource "aws_route_table_association" "primary_table" {
+resource "aws_route_table" "r-table-private" {
+  vpc_id = aws_vpc.lab.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.nat-gw.id
+  }
+}
+
+resource "aws_route_table_association" "primary-public-table" {
   subnet_id      = aws_subnet.primary-public.id
   route_table_id = aws_route_table.r-table.id
 }
 
-resource "aws_route_table_association" "secondary-table" {
+resource "aws_route_table_association" "secondary-public-table" {
   subnet_id      = aws_subnet.secondary-public.id
   route_table_id = aws_route_table.r-table.id
+}
+
+resource "aws_route_table_association" "primary-private-table" {
+  subnet_id      = aws_subnet.primary-private.id
+  route_table_id = aws_route_table.r-table-private.id
+}
+
+resource "aws_route_table_association" "secondary-private-table" {
+  subnet_id      = aws_subnet.secondary-private.id
+  route_table_id = aws_route_table.r-table-private.id
+}
+
+resource "aws_eip" "nat" {
+  domain = "vpc"
+
+  tags = {
+    Name = "lab-nat-eip"
+  }
+}
+
+resource "aws_nat_gateway" "nat-gw" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.primary-public.id
+
+  tags = {
+    Name = "lab-nat-gateway"
+  }
+  depends_on = [aws_internet_gateway.gw]
 }
